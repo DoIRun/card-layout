@@ -11,6 +11,7 @@ node_modules/
 *.jpeg
 *.png
 !kit/print/table-markers-5up.png
+!kit/print/player-markers-8up.png
 !examples/table.png
 !examples/markers.png
 !examples/board-grid.png

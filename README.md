@@ -33,6 +33,8 @@ Use a new output directory for each run. The reports contain the photographed sc
 
 ## Set up your own table
 
+The [eight-player print plate](kit/README.md#player-plaques) adds one numbered ArUco marker per seat. Each plaque is independently printable. Use `markers(photo)` to get the plaque IDs, positions and orientation in the original photo. Your application can use these as seat references.
+
 1. [Print the four tiles and optional player token](kit/README.md) on paper or a 3D printer. Keep the **black square** on each marker 48 mm wide or pass its measured size with `--tag-mm`.
 2. Lay the tiles flat, spread around the cards. Their rotation and placement are free. One tile can establish a plane, but a small area gives a weak estimate farther away. Use all four for wide-angle photos. The round player token moves freely and is excluded from calibration.
 3. Separate the cards enough to see their edges. The default size is 63.5 × 88.9 mm. For a different deck, pass `--card-mm WIDTH HEIGHT` with the short edge first. Set `--expected-count 20` if you want a count warning after detection.

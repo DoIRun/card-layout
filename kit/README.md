@@ -1,6 +1,6 @@
 # Printable calibration kit
 
-Four square tiles establish the playing surface. The round token marks a player's position. The library decodes ArUco `DICT_4X4_50` IDs 21, 22, 23 and 24 for calibration and 42 for the token. Each black square measures **48 × 48 mm**, including its black border. Leave the white margin clear.
+Four square tiles establish the playing surface. The round token can move between players. The library decodes ArUco `DICT_4X4_50` IDs 21, 22, 23 and 24 for calibration and 42 for the token. Each of these five pieces has a **48 × 48 mm** code, including the black border. Leave the white margin clear. The optional [player plaques](#player-plaques) use smaller codes.
 
 ![Print preview with four square tiles and a round token](print/table-markers-5up.png)
 
@@ -22,6 +22,22 @@ Print flat, face up, black first, by layer. Use 0.20 mm for **every layer includ
 
 The five-piece plate shares a single color change after the 1.2 mm black base. Only the white grip rim continues above 1.6 mm. The separate token has a thicker black base and should be printed on its own. Keep a matte finish and avoid reflections on the codes.
 
+## Player plaques
+
+[Open the eight-player MK4 project](print/player-markers-8up-MK4.3mf) · [Combined STL](stl/players/player-markers-8up.stl) · [Individual STLs](stl/players/)
+
+![Eight separate plaques with an ArUco code at the left and white PLAYER lettering and a large seat number at the right](print/player-markers-8up.png)
+
+Each plaque measures **4 × 1½ in** (101.6 × 38.1 × 1.6 mm). The project has eight independent objects in two columns with 8 mm gaps. Open the 3MF as a project to keep the placement, MK4 Input Shaper 0.4 mm profile, PLA settings and color change.
+
+1. To try one, turn off printing for `PLAYER 2` through `PLAYER 8` in the object list. Confirm that only `PLAYER 1` appears in the sliced preview.
+2. Start with **black**. Use 0.20 mm layers, including the first, and print by layer. Swap to **white** when prompted at the start of layer 7 (Z = 1.4 mm). The white code details and lettering finish on layer 8. If you import STLs, add this change manually.
+3. Place each plaque at the upper left of its player's space as seen from that seat, with the lettering facing the player. Keep the entire white margin and some surrounding surface visible to the camera.
+
+The eight IDs match the player numbers. The black-bordered square is 28.575 mm across, surrounded by one white cell. Keep the board calibration setting at 48 mm for the original tiles. The plaques are separate references and never enter the plane fit.
+
+To test a print, run `card-layout debug markers photo.jpg --output debug/players` and check the IDs in `markers.json`. The current detector reports these IDs with role `ignored` because they do not contribute to calibration or token tracking. The raw `markers(photo)` API returns their centers, corners and directions. The application decides which cards and turns belong to each seat.
+
 ## Modify or rebuild
 
 Run these from the repository root. Each script writes into `kit/` and replaces the corresponding generated files.
@@ -31,9 +47,20 @@ python kit/generators/make_tiles.py
 python -m pip install ".[print]"
 python kit/generators/make_sheet.py
 python kit/generators/make_turn_sheet.py
+python kit/generators/make_players.py
 ```
 
 [make_tiles.py](generators/make_tiles.py) contains the bit patterns, dimensions, plate arrangement, and mesh construction. It only uses the Python standard library. Both paper generators import its cell patterns. If you change a code or dimension, update the corresponding detector settings and check the paper and slicer output.
+
+[make_players.py](generators/make_players.py) uses Shapely and the [editable letter and number outlines](generators/player_art.py). It reuses the included five-piece 3MF's print profile and color change. The generator checks the marker and orientation on each plaque in the preview. No system fonts are needed.
+
+For example, generate players 9 through 20 on two more plates with
+
+```sh
+python kit/generators/make_players.py --start 9 --count 12 --output dist/players
+```
+
+Player numbers run from 1 to 45. The generator uses IDs 1–20, then 25–41, 43–49 and finally 0. It prints the mapping for each plate, leaving 21–24 and 42 free.
 
 To regenerate the 3MF and PNG preview, install PrusaSlicer and supply the CLI executable and its stock `PrusaResearch.ini` vendor bundle. The bundle must include the profiles listed in [make_plate_project.py](generators/make_plate_project.py).
 
