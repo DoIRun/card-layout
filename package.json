@@ -1,0 +1,12 @@
+{
+  "name": "@doirun/card-layout",
+  "version": "0.2.0",
+  "description": "Rectify a tabletop image and locate cards, board tiles and the turn token.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:DoIRun/card-layout",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./node/index.d.ts", "default": "./node/index.js" } },
+  "files": ["node/index.js", "node/index.d.ts", "card_layout/*.py", "card_layout/viewer.html"],
+  "scripts": { "test": "node --test tests/node.test.mjs" }
+}

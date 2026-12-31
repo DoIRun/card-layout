@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Card layout • Capture review</title>
+<style>
+:root{font:15px/1.45 system-ui,sans-serif;color:#182e30;background:#f1f4f1;--green:#146751;--gold:#a64b0a;--line:#d4dfd9}
+*{box-sizing:border-box}body{margin:auto;max-width:1550px;padding:26px clamp(14px,3.5vw,58px) 40px}h1,h2,p{margin:0}h1{letter-spacing:-.045em;font-size:clamp(27px,3vw,41px);font-weight:680}h2{font-size:18px;letter-spacing:-.02em}button{font:inherit;color:inherit;cursor:pointer;background:transparent;padding:0;border:0}button:hover{color:var(--green)}button:focus-visible{outline:3px solid #3972da;outline-offset:3px}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.13em;color:var(--green)}
+#summary{font-size:14px;color:#49635d}#flag{background:#ffe5be;color:#803901;padding:8px 15px;border-radius:22px;font-size:14px;font-weight:650}#flag[disabled]{background:#d5eddb;color:var(--green);cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 266px;gap:18px}
+section,aside{border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}
+section .line,nav{padding:15px 18px}#toggle{color:var(--green);font-size:13px;font-weight:600}
+#map{position:relative;background:#162427}#map img{width:100%;display:block}svg{position:absolute;inset:0;width:100%;height:100%}
+polygon{vector-effect:non-scaling-stroke;stroke:#52efc2;stroke-width:1.6;fill:#21655412;cursor:pointer}
+polygon.flag{stroke:#ffae41;fill:#ee810e28}polygon:hover,polygon.on{stroke:#043f38;stroke-width:3;fill:#64edd244;filter:drop-shadow(0 0 3px white)}
+polygon.on.flag{stroke:#9f3900;fill:#ffae413d}.hide polygon{opacity:0}.hide polygon.on,.hide polygon:hover{opacity:1}
+.caption{color:#526660;font-size:13px;padding:12px 18px}aside{padding:0 17px 15px}nav{padding:14px 0}nav button{border:1px solid var(--line);border-radius:8px;padding:3px 12px}
+#single{display:block;width:min(75%,154px);margin:4px auto 18px;border-radius:9px;box-shadow:0 3px 15px #12382c26}
+dl{display:grid;margin:0;grid-template-columns:auto auto;row-gap:8px;font-size:13px}dt{color:#61716d}dd{text-align:right;margin:0;font-variant-numeric:tabular-nums;font-weight:620}
+#note,#warning{border-radius:9px;background:#edf6f0;padding:10px 12px;font-size:13px;color:#15654d;margin-top:14px}
+#note.flag,#warning{background:#fff1de;color:#89430c}#warning{margin-bottom:14px}
+#groups{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}#groups section{padding:14px}
+#groups small{margin-bottom:10px}article{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}article button{border:2px solid transparent;border-radius:6px;position:relative}
+article img{width:100%;display:block;border-radius:4px}article .flag{border-color:#e48723}article .on{outline:3px solid var(--green);outline-offset:1px}
+article .flag:after{position:absolute;content:'';width:9px;height:9px;border-radius:50%;background:#d36d10;right:-5px;top:-5px;border:2px solid white}
+@media(max-width:1060px){#groups{grid-template-columns:repeat(2,1fr)}main{grid-template-columns:minmax(0,1fr) 225px}}
+@media(max-width:780px){main{display:block}aside{margin-top:14px;display:flow-root}#single{width:102px;float:left;margin:0 16px 4px 0}#groups{grid-template-columns:1fr 1fr;gap:8px}#groups section{padding:9px}article{gap:4px}#note{margin-left:118px}}
+@media(max-width:500px){#groups{grid-template-columns:1fr}}
+</style>
+<header><div><small>Capture review</small><h1>Card layout</h1><p id="summary"></p></div><button id="flag"></button></header>
+<div id="warning" hidden></div>
+<main>
+  <section><div class="line"><h2>Overhead view</h2><button id="toggle" aria-pressed="true">Hide outlines</button></div>
+  <div id="map"><img alt="Corrected board"><svg role="img" aria-label="Detected card locations"></svg></div>
+  <p class="caption">Select a card to inspect its crop. Center coordinates refer to the original image. Angles are measured on the corrected surface.</p></section>
+  <aside><nav><button id="prev" aria-label="Previous card">←</button><h2 id="title" aria-live="polite"></h2><button id="next" aria-label="Next card">→</button></nav>
+  <img id="single" alt="Selected card" hidden>
+  <dl id="details"><dt>Source center</dt><dd id="px"></dd><dt>Clockwise angle</dt><dd id="angle"></dd><dt>Ink contrast</dt><dd id="contrast"></dd></dl>
+  <p id="note"></p></aside>
+</main>
+<div id="groups"></div>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const cards=data.cards, svg=document.querySelector('svg'), queue=data.review_queue;
+const labels={low_ink_contrast:'Low contrast. Check the visible markings.',uncertain_boundary:'Check the card edges.'};
+const warn={multiple_player_markers:'More than one player token is visible.',limited_calibration_coverage:'Limited calibration coverage.',check_lens_or_tile_scale:'Check the lens or tile scale.',card_count_mismatch:'Card count differs from the expected count.'};
+const heading=s=>s[0].toUpperCase()+s.slice(1);
+$('summary').textContent=cards.length+' cards  ·  '+data.markers.length+' markers  ·  '+data.image_size.join(' × ')+' px';
+$('flag').textContent=queue.length ? 'Review flagged ('+queue.length+')' : 'No flagged crops';
+$('flag').disabled=!queue.length;
+if(data.warnings.length){$('warning').hidden=false;$('warning').textContent=data.warnings.map(w=>warn[w]).join(' ')}
+document.querySelector('#map img').src='data:image/jpeg;base64,'+data.board;
+svg.setAttribute('viewBox','0 0 '+data.board_size.join(' '));
+const sides=new Map();
+let selected=-1;
+cards.forEach((c,i)=>{
+  if(!sides.has(c.side)){
+    const section=document.createElement('section'), label=document.createElement('small'), row=document.createElement('article');
+    label.textContent=heading(c.side);section.append(label,row);$('groups').append(section);sides.set(c.side,row);
+  }
+  const box=document.createElementNS(svg.namespaceURI,'polygon'),button=document.createElement('button'),img=document.createElement('img');
+  box.setAttribute('points',c.board_corners_px.map(p=>p.join(',')).join(' '));svg.append(box);
+  img.src='data:image/png;base64,'+data.images[c.id];img.alt=c.id;
+  button.title=c.id+(c.needs_ai?' • Review':'');button.append(img);sides.get(c.side).append(button);
+  for(const el of [box,button]){el.classList.toggle('flag',c.needs_ai);el.dataset.idx=i;el.onclick=()=>select(i)}
+});
+function select(i){
+  if(!cards.length){$('title').textContent='No cards';$('note').textContent='Check the frame and calibration.';$('single').style.display='none';$('details').hidden=true;return}
+  selected=(i+cards.length)%cards.length; const c=cards[selected];
+  document.querySelectorAll('[data-idx]').forEach(el=>{const on=Number(el.dataset.idx)===selected;el.classList.toggle('on',on);if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',on)});
+  $('title').textContent=heading(c.id.replace('-',' '));$('single').hidden=false;$('single').src='data:image/png;base64,'+data.images[c.id];
+  $('px').textContent=c.center_px.map(Math.round).join(', ')+' px';$('angle').textContent=c.clockwise_deg.toFixed(1)+'°';$('contrast').textContent=c.ink_contrast.toFixed(0)+' / 255';
+  $('note').classList.toggle('flag',c.needs_ai);
+  $('note').textContent=c.needs_ai?c.reasons.map(r=>labels[r]).join(' '):'Crop passed the geometry and contrast checks.';
+}
+$('prev').onclick=()=>select(selected-1);$('next').onclick=()=>select(selected+1);
+$('flag').onclick=()=>{if(queue.length){const next=queue[(queue.indexOf(cards[selected].id)+1)%queue.length];select(cards.findIndex(c=>c.id===next))}};
+$('toggle').onclick=()=>{const hidden=$('map').classList.toggle('hide');$('toggle').textContent=hidden?'Show outlines':'Hide outlines';$('toggle').setAttribute('aria-pressed',!hidden)};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')select(selected+1);if(e.key==='ArrowLeft')select(selected-1)});
+select(queue.length?cards.findIndex(c=>c.needs_ai):0);
+</script>
+</html>
