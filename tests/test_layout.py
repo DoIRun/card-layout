@@ -85,6 +85,17 @@ class CardLayoutTests(unittest.TestCase):
         actual = result.placements
         self.assertEqual(actual["sha256"], expected["sha256"])
         self.assertEqual(actual["image_size"], expected["size"])
+        sample = json.loads((FIXTURE/"placements.json").read_text())
+        layout = json.loads((FIXTURE/"layout.json").read_text())
+        self.assertEqual(sample["sha256"], actual["sha256"])
+        self.assertEqual(sample["board_size"], layout["size"])
+        self.assertEqual(layout["calibration"]["source_size"], expected["size"])
+        self.assertEqual(sample["player_marker"]["id"], expected["token_id"])
+        for key in ("markers", "cards"):
+            self.assertEqual([p["id"] for p in actual[key]], [p["id"] for p in sample[key]])
+            for observed, reference in zip(actual[key], sample[key]):
+                np.testing.assert_allclose(observed["center_px"], reference["center_px"],
+                                           atol=expected["tolerance_px"])
         self.assertEqual(result.layout["calibration"]["ids"], expected["tile_ids"])
         self.assertEqual(result.layout["calibration"]["lens_source"], "estimated")
         self.assertLess(result.layout["calibration"]["max_scale_disagreement"], .06)

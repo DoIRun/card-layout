@@ -6,6 +6,8 @@ Turn a single JPEG or PNG into an overhead view, individual straightened cards a
 
 The [original example crop](examples/table.png) is a **1408 × 792** camera image with glare, tilted cards and a wide viewing angle. On this photo the default detector finds **20 cards**, five on each side, calibration tiles **21–24** and player token **42**. The faint card near the upper left is marked for review. The [test expectations](examples/expected.json) are used only by the tests.
 
+To inspect the default output without installing anything, open the [placement map](examples/placements.json) and [calibration data](examples/layout.json). The crop paths in the map are relative to the output directory generated below. Coordinates can vary slightly across OpenCV versions. The later board debugging example uses a separate lens profile and scale.
+
 ## Try the real photo
 
 Use Python 3.11 or newer in a virtual environment. From a terminal with Git installed, run
